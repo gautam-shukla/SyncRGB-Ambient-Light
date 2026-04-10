@@ -1,3 +1,4 @@
 flask
 mss
 numpy
+dxcam

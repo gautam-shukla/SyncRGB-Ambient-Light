@@ -81,10 +81,8 @@ def get_screen_color_dxcam():
                 current_color = "#{:02x}{:02x}{:02x}".format(int(r), int(g), int(b))
             
         except Exception as e:
-            time.sleep(0.01)
-            
-        # Minimal sleep to keep loop tight for max responsiveness
-        time.sleep(0.005)
+            print(f"Capture error: {e}")
+            time.sleep(0.005)
 
 
 def generate_color_stream(client_ip):

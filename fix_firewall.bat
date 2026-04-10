@@ -31,6 +31,8 @@ echo.
 echo Firewall rule added successfully!
 echo.
 echo You should now be able to connect from your phone.
-echo Try refreshing the page on your phone: http://10.117.123.106:5000
+echo Your IP addresses are:
+ipconfig | findstr "IPv4"
+echo Try refreshing the page on your phone using one of the IPs above on port 5000.
 echo.
 pause

@@ -92,19 +92,6 @@ def get_screen_color():
                 with lock:
                     current_color = "#{:02x}{:02x}{:02x}".format(int(r), int(g), int(b))
                 
-                # Debug logging - only print if no clients are connected or periodically
-                if not hasattr(get_screen_color, "frame_count"):
-                     get_screen_color.frame_count = 0
-                get_screen_color.frame_count += 1
-                
-                # Only print every 60 frames (~4 seconds) to save IO
-                # Also print number of connected clients
-                if get_screen_color.frame_count % 60 == 0:
-                    with clients_lock:
-                        num_clients = len(connected_clients)
-                    # Use \r to overwrite line for cleaner output if supported, but simple print is safer
-                    # print(f"Detected Color: {current_color} | Clients: {num_clients}")
-
             except Exception as e:
                 print(f"Error capturing screen: {e}")
                 time.sleep(1)
