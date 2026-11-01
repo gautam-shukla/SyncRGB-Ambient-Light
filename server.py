@@ -73,10 +73,22 @@ def parse_ppm(raw_bytes):
 
 
 def resolve_wayland_monitor():
-    if len(sys.argv) > 1:
-        arg = sys.argv[1]
-        if not arg.isdigit():
-            return arg
+    monitor_arg = None
+    args = sys.argv[1:]
+    i = 0
+    while i < len(args):
+        if args[i] == '--port':
+            i += 2
+            continue
+        elif args[i].startswith('--port='):
+            i += 1
+            continue
+        else:
+            monitor_arg = args[i]
+            break
+
+    if monitor_arg and not monitor_arg.isdigit():
+        return monitor_arg
 
     try:
         res = subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=2)
@@ -86,8 +98,8 @@ def resolve_wayland_monitor():
             real_mons = [m for m in mons if m.get("name") != "phone-display"]
             candidates = real_mons if real_mons else mons
 
-            if len(sys.argv) > 1 and sys.argv[1].isdigit():
-                idx = int(sys.argv[1])
+            if monitor_arg and monitor_arg.isdigit():
+                idx = int(monitor_arg)
                 if 0 <= idx < len(candidates):
                     return candidates[idx].get("name")
 
