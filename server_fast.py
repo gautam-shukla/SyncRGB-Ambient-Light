@@ -346,11 +346,24 @@ if __name__ == '__main__':
                 pass
 
     ips = get_available_ips()
+    primary_url = None
     if ips:
         for ip in ips:
-            print(f"  http://{ip}:{port}")
+            url = f"http://{ip}:{port}"
+            print(f"  {url}")
+            # Prefer USB tethering if available
+            if not primary_url or ip.startswith("10.121."):
+                primary_url = url
     else:
-        print(f"  http://localhost:{port}")
+        primary_url = f"http://localhost:{port}"
+        print(f"  {primary_url}")
+
+    if shutil.which("qrencode") and primary_url:
+        print("\nScan QR Code with your phone camera:")
+        try:
+            subprocess.run(["qrencode", "-t", "ansiutf8", primary_url], timeout=2)
+        except Exception:
+            pass
 
     print("\nNOTE: With multiple network interfaces or USB Tethering,")
     print("ensure your phone is connected to the corresponding IP from above.")

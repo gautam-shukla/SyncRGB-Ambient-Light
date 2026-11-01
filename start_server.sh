@@ -9,13 +9,18 @@ if [ ! -x "$VENV_PYTHON" ]; then
     "$DIR/setup.sh"
 fi
 
+# Default to firewall-safe port 8766 on Linux if not specified
+PORT_ARGS=()
+if [[ ! "$*" =~ --port ]]; then
+    PORT_ARGS=(--port 8766)
+fi
+
 echo "============================================="
 echo "        Starting SyncRGB Ambient Light       "
 echo "============================================="
 
-# Offload execution on hybrid GPU systems if prime-run is available
 if command -v prime-run &>/dev/null && [ -n "$PRIME_RUN" ]; then
-    exec prime-run "$VENV_PYTHON" "$DIR/server_fast.py" "$@"
+    exec prime-run "$VENV_PYTHON" "$DIR/server_fast.py" "${PORT_ARGS[@]}" "$@"
 else
-    exec "$VENV_PYTHON" "$DIR/server_fast.py" "$@"
+    exec "$VENV_PYTHON" "$DIR/server_fast.py" "${PORT_ARGS[@]}" "$@"
 fi
