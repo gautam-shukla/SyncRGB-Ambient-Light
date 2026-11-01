@@ -321,12 +321,25 @@ if __name__ == '__main__':
     print("=============================================")
     print("Connect your phone to:")
 
+    port = int(os.environ.get("PORT", 5000))
+    for i, arg in enumerate(sys.argv):
+        if arg == '--port' and i + 1 < len(sys.argv):
+            try:
+                port = int(sys.argv[i + 1])
+            except ValueError:
+                pass
+        elif arg.startswith('--port='):
+            try:
+                port = int(arg.split('=')[1])
+            except ValueError:
+                pass
+
     ips = get_available_ips()
     if ips:
         for ip in ips:
-            print(f"  http://{ip}:5000")
+            print(f"  http://{ip}:{port}")
     else:
-        print("  http://localhost:5000")
+        print(f"  http://localhost:{port}")
 
     print("\nNOTE: With multiple network interfaces or USB Tethering,")
     print("ensure your phone is connected to the corresponding IP from above.")
@@ -345,4 +358,4 @@ if __name__ == '__main__':
     t = threading.Thread(target=capture_fn, daemon=True)
     t.start()
 
-    app.run(host='0.0.0.0', port=5000, debug=False, threaded=True)
+    app.run(host='0.0.0.0', port=port, debug=False, threaded=True)
