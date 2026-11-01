@@ -4,51 +4,72 @@ SyncRGB is a real-time screen color synchronization system that turns your phone
 
 ## Features
 
-- **Real-time Screen Capture**: Uses high-performance screen capture (DXCam) to analyze screen content.
-- **Low Latency**: Optimized for speed to ensure lighting syncs perfectly with movies or games.
+- **Real-time Screen Capture**: High-performance capture using DXCam (Windows) and Grim (Linux Wayland/Hyprland) at up to 60 FPS.
+- **Low Latency**: Optimized SSE stream to ensure lighting syncs in real-time with movies or games.
 - **Wireless Display**: Connect any device with a web browser (phone, tablet) to use as an ambient light.
 - **Smart Color Averaging**: Calculates dominant colors with brightness and saturation boosting for vivid lighting effects.
+- **Cross-Platform**: Full support for both Windows and Linux (Wayland / X11).
 
 ## Prerequisites
 
 - **Python 3.x**
-- **Windows** (for DXCam support)
+- **Windows** (DXCam support) OR **Linux** (Wayland with `grim`, or X11)
 - Devices connected to the same Wi-Fi/LAN network (or via USB tethering).
 
 ## Installation
 
-1.  Clone this repository or download the files.
-2.  Install the required dependencies:
-    ```bash
-    pip install -r requirements.txt
-    ```
+### Linux
+```bash
+git clone https://github.com/shantoshdurai/SyncRGB-Ambient-Light.git
+cd SyncRGB-Ambient-Light
+./setup.sh
+```
+
+### Windows
+1. Clone this repository or download the files.
+2. Install the required dependencies:
+   ```cmd
+   pip install -r requirements.txt
+   ```
 
 ## Usage
 
-1.  **Start the Server**:
-    Double-click `start_server.bat`
-    *OR*
-    Run in terminal:
-    ```bash
-    python server_fast.py
-    ```
+### Linux
+1. **Start the Server**:
+   ```bash
+   ./start_server.sh
+   ```
+   *(Or run directly: `.venv/bin/python server_fast.py`)*
 
-2.  **Connect Your Device**:
-    - The server console will display your local IP address (e.g., `http://192.168.1.5:5000`).
-    - Open this URL in the web browser on your phone.
-    - Tap the screen to go full-screen.
-    - Place the phone behind your monitor/laptop for the ambient light effect.
+2. **Connect Your Phone**:
+   - The server terminal will display your reachable IP addresses (e.g., `http://10.79.162.155:5000`).
+   - Open this URL in Chrome/Safari on your phone.
+   - Tap **"Start Sync (Full Screen)"**.
+   - Place the phone behind your monitor or laptop screen.
+
+### Windows
+1. **Start the Server**:
+   Double-click `start_server.bat` (or run `python server_fast.py`).
+2. **Connect Your Phone**:
+   - Open the displayed IP URL on your mobile browser.
+   - Tap full screen and enjoy.
 
 ## Troubleshooting
 
--   **Firewall Issues**: If your phone cannot connect, run `fix_firewall.bat` as Administrator to allow connections on port 5000.
--   **Performance**: `server_fast.py` uses DXCam for maximum performance. If you encounter issues, you can try the fallback `server.py` which uses `mss`.
+- **Firewall Issues**:
+  - **Linux**: If your phone cannot connect, run `./fix_firewall.sh` to allow port 5000 (`sudo ufw allow 5000/tcp`).
+  - **Windows**: Run `fix_firewall.bat` as Administrator.
+- **Screen Capture Backend**:
+  - `server_fast.py`: DXCam on Windows, Grim on Linux Wayland (recommended, 60 FPS).
+  - `server.py`: Standard 15 FPS mode (MSS / Grim fallback).
 
 ## Project Structure
 
--   `server_fast.py`: Optimized server using DXCam (Recommended).
--   `server.py`: Standard server using MSS (Fallback).
--   `templates/index.html`: Web interface for the client device.
--   `start_server.bat`: Quick execution script.
--   `fix_firewall.bat`: Helper to open port 5000.
-
+- `server_fast.py`: Optimized 60 FPS server (DXCam on Windows / Grim on Wayland).
+- `server.py`: Standard 15 FPS server.
+- `setup.sh`: Automated Linux venv and dependency installer.
+- `start_server.sh`: Linux launcher script.
+- `fix_firewall.sh`: Linux firewall helper (UFW / firewalld / iptables).
+- `start_server.bat`: Windows launcher script.
+- `fix_firewall.bat`: Windows Defender Firewall helper.
+- `templates/index.html`: Web interface for the client device.

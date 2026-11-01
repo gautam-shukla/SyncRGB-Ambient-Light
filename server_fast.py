@@ -1,9 +1,23 @@
-import time
-import threading
-import numpy as np
-import dxcam
+import os
 import sys
+import time
+import shutil
+import socket
+import threading
+import subprocess
+import numpy as np
 from flask import Flask, render_template, Response, request
+
+# Optional capture backends
+try:
+    import dxcam
+except Exception:
+    dxcam = None
+
+try:
+    import mss
+except Exception:
+    mss = None
 
 app = Flask(__name__)
 
@@ -13,15 +27,145 @@ lock = threading.Lock()
 connected_clients = set()
 clients_lock = threading.Lock()
 
-def get_screen_color_dxcam():
-    global current_color
-    print("Starting background capture service...")
-    
-    # Initialize DXCam
-    target_idx = 0
-    
+
+def boost_color(r, g, b):
+    """Calculates vibrancy and saturation boost for ambient lighting."""
+    max_val = max(r, g, b)
+    if max_val < 10:
+        return "#000000"
+
+    # Brightness scale
+    scale = 255.0 / max_val
+    r = min(255.0, r * scale)
+    g = min(255.0, g * scale)
+    b = min(255.0, b * scale)
+
+    # Saturation boost
+    min_val = min(r, g, b)
+    r = (r - min_val) * 1.2 + min_val
+    g = (g - min_val) * 1.2 + min_val
+    b = (b - min_val) * 1.2 + min_val
+
+    r = min(255, max(0, int(r)))
+    g = min(255, max(0, int(g)))
+    b = min(255, max(0, int(b)))
+    return "#{:02x}{:02x}{:02x}".format(r, g, b)
+
+
+def parse_ppm(raw_bytes):
+    """Parses binary PPM image (P6) from grim."""
+    pos = 0
+
+    def next_token():
+        nonlocal pos
+        while pos < len(raw_bytes) and raw_bytes[pos:pos+1] in (b' ', b'\t', b'\r', b'\n'):
+            pos += 1
+        if pos < len(raw_bytes) and raw_bytes[pos:pos+1] == b'#':
+            while pos < len(raw_bytes) and raw_bytes[pos:pos+1] not in (b'\r', b'\n'):
+                pos += 1
+            return next_token()
+        start = pos
+        while pos < len(raw_bytes) and raw_bytes[pos:pos+1] not in (b' ', b'\t', b'\r', b'\n'):
+            pos += 1
+        return raw_bytes[start:pos]
+
+    magic = next_token()
+    if magic != b'P6':
+        return None
+    w = int(next_token())
+    h = int(next_token())
+    _ = next_token()
+    if pos < len(raw_bytes) and raw_bytes[pos:pos+1] in (b' ', b'\t', b'\r', b'\n'):
+        pos += 1
+    data = raw_bytes[pos:pos + w * h * 3]
+    return np.frombuffer(data, dtype=np.uint8).reshape((h, w, 3))
+
+
+def resolve_wayland_monitor():
+    """Detects available monitors on Wayland/Hyprland."""
+    # Check CLI argument first
+    if len(sys.argv) > 1:
+        arg = sys.argv[1]
+        if not arg.isdigit():
+            return arg
+
     try:
-        # Create camera instance
+        res = subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=2)
+        if res.returncode == 0:
+            import json
+            mons = json.loads(res.stdout)
+            real_mons = [m for m in mons if m.get("name") != "phone-display"]
+            candidates = real_mons if real_mons else mons
+
+            if len(sys.argv) > 1 and sys.argv[1].isdigit():
+                idx = int(sys.argv[1])
+                if 0 <= idx < len(candidates):
+                    return candidates[idx].get("name")
+
+            for m in candidates:
+                if m.get("focused"):
+                    return m.get("name")
+            if candidates:
+                return candidates[0].get("name")
+    except Exception:
+        pass
+    return None
+
+
+def get_screen_color_grim():
+    """High-performance capture on Linux Wayland using grim (zwlr_screencopy)."""
+    global current_color
+    output_name = resolve_wayland_monitor()
+
+    cmd = ["grim", "-t", "ppm"]
+    if output_name:
+        cmd.extend(["-o", output_name])
+        print(f"Capture Engine: Grim (Wayland - High Performance) on output: {output_name}")
+    else:
+        print("Capture Engine: Grim (Wayland - High Performance) on full display")
+    cmd.append("-")
+
+    target_fps = 60
+    interval = 1.0 / target_fps
+
+    while True:
+        t0 = time.perf_counter()
+        try:
+            res = subprocess.run(cmd, capture_output=True, timeout=1.0)
+            if res.returncode == 0 and len(res.stdout) > 20:
+                img = parse_ppm(res.stdout)
+                if img is not None:
+                    height = img.shape[0]
+                    crop_margin = int(height * 0.15)
+                    # Subsample aggressively for 60 FPS performance
+                    pixels = img[crop_margin : height - crop_margin : 50, ::50, :]
+                    avg_color = np.mean(pixels, axis=(0, 1))
+                    r, g, b = avg_color
+                    new_color = boost_color(r, g, b)
+                    with lock:
+                        current_color = new_color
+        except Exception as e:
+            time.sleep(0.01)
+
+        elapsed = time.perf_counter() - t0
+        sleep_time = interval - elapsed
+        if sleep_time > 0.001:
+            time.sleep(sleep_time)
+
+
+def get_screen_color_dxcam():
+    """High-performance capture on Windows using DXCam."""
+    global current_color
+    print("Starting background capture service (DXCam)...")
+
+    target_idx = 0
+    if len(sys.argv) > 1:
+        try:
+            target_idx = int(sys.argv[1])
+        except ValueError:
+            pass
+
+    try:
         camera = dxcam.create(output_idx=target_idx, output_color="BGR")
     except Exception as e:
         print(f"Error initializing DXCam: {e}")
@@ -31,58 +175,75 @@ def get_screen_color_dxcam():
         print("Camera not found.")
         return
 
-    # START BACKGROUND CAPTURE
-    # High Performance Mode requested by user
     camera.start(target_fps=60, video_mode=True)
-    print("Capture Engine: High Performance Mode (60 FPS)")
+    print("Capture Engine: High Performance Mode (DXCam 60 FPS)")
 
     while True:
         try:
-            # Non-blocking fetch of the latest frame
-            img = camera.get_latest_frame()  
-            
-            # If no frame yet, just wait slightly
+            img = camera.get_latest_frame()
             if img is None:
                 time.sleep(0.001)
                 continue
-                
-            # 1. CROP (Letterboxing 15%)
+
             height = img.shape[0]
             crop_margin = int(height * 0.15)
-            # 2. SUBSAMPLE (Aggressive)
-            # Keep aggressive subsampling (::50) to ensure we can hit 60 FPS easily
             pixels = img[crop_margin : height - crop_margin : 50, ::50, :]
-            
-            # 3. AVERAGE
             avg_color = np.mean(pixels, axis=(0, 1))
             b, g, r = avg_color
-            
-            # 4. BOOST
-            max_val = max(r, g, b)
-            if max_val < 10:
-                r, g, b = 0, 0, 0
-            else:
-                scale = 255.0 / max_val
-                r = min(255, r * scale)
-                g = min(255, g * scale)
-                b = min(255, b * scale)
-                
-                # Saturation
-                min_val = min(r, g, b)
-                r = (r - min_val) * 1.2 + min_val
-                g = (g - min_val) * 1.2 + min_val
-                b = (b - min_val) * 1.2 + min_val
-                
-                r = min(255, max(0, r))
-                g = min(255, max(0, g))
-                b = min(255, max(0, b))
 
+            new_color = boost_color(r, g, b)
             with lock:
-                current_color = "#{:02x}{:02x}{:02x}".format(int(r), int(g), int(b))
-            
+                current_color = new_color
         except Exception as e:
-            print(f"Capture error: {e}")
             time.sleep(0.005)
+
+
+def get_screen_color_mss():
+    """Fallback capture using MSS."""
+    global current_color
+    print("Starting fallback capture service (MSS)...")
+
+    if mss is None:
+        print("Error: mss module is not installed.")
+        return
+
+    monitor_idx = 1
+    if len(sys.argv) > 1:
+        try:
+            monitor_idx = int(sys.argv[1])
+        except ValueError:
+            pass
+
+    with mss.mss() as sct:
+        if len(sct.monitors) <= monitor_idx:
+            monitor_idx = 1
+        if len(sct.monitors) <= 1:
+            print("Error: No monitors detected by MSS.")
+            return
+
+        monitor = sct.monitors[monitor_idx]
+        print(f"Capture Engine: MSS on monitor {monitor_idx}: {monitor}")
+
+        while True:
+            t0 = time.perf_counter()
+            try:
+                sct_img = sct.grab(monitor)
+                img = np.array(sct_img)
+                height = img.shape[0]
+                crop_margin = int(height * 0.15)
+                pixels = img[crop_margin : height - crop_margin : 50, ::50, :3]
+                avg_color = np.mean(pixels, axis=(0, 1))
+                b, g, r = avg_color
+                new_color = boost_color(r, g, b)
+                with lock:
+                    current_color = new_color
+            except Exception as e:
+                time.sleep(0.02)
+
+            elapsed = time.perf_counter() - t0
+            sleep_time = (1.0 / 60.0) - elapsed
+            if sleep_time > 0.001:
+                time.sleep(sleep_time)
 
 
 def generate_color_stream(client_ip):
@@ -91,15 +252,14 @@ def generate_color_stream(client_ip):
         connected_clients.add(client_ip)
         print(f"\n[+] New Connection: {client_ip}")
         print(f"    Total Connected Devices: {len(connected_clients)}")
-        
+
     try:
         while True:
             with lock:
                 color = current_color
             yield f"data: {color}\n\n"
-            time.sleep(0.016) # Update phone at ~60 FPS
+            time.sleep(0.016)  # Update phone at ~60 FPS
     except GeneratorExit:
-        # Client disconnected
         with clients_lock:
             connected_clients.discard(client_ip)
             print(f"\n[-] Device Disconnected: {client_ip}")
@@ -109,38 +269,80 @@ def generate_color_stream(client_ip):
             connected_clients.discard(client_ip)
             print(f"\n[!] Connection Error ({client_ip}): {e}")
 
+
 @app.route('/')
 def index():
     return render_template('index.html')
+
 
 @app.route('/stream')
 def stream():
     client_ip = request.remote_addr
     return Response(generate_color_stream(client_ip), mimetype="text/event-stream")
 
+
+def get_available_ips():
+    """Detects available network IPv4 addresses including Wi-Fi, Ethernet, and USB Tethering."""
+    ips = set()
+    try:
+        hostname = socket.gethostname()
+        for ip in socket.gethostbyname_ex(hostname)[2]:
+            if not ip.startswith("127."):
+                ips.add(ip)
+    except Exception:
+        pass
+
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            ips.add(s.getsockname()[0])
+    except Exception:
+        pass
+
+    if sys.platform.startswith("linux"):
+        try:
+            res = subprocess.run(["ip", "-br", "addr"], capture_output=True, text=True, timeout=1)
+            for line in res.stdout.splitlines():
+                parts = line.split()
+                if len(parts) >= 3 and parts[1].upper() in ("UP", "UNKNOWN"):
+                    for addr in parts[2:]:
+                        ip = addr.split("/")[0]
+                        if "." in ip and not ip.startswith("127.") and not ip.startswith("172.17."):
+                            ips.add(ip)
+        except Exception:
+            pass
+
+    return sorted(list(ips))
+
+
 if __name__ == '__main__':
     print("=============================================")
     print("      HIGH-PERFORMANCE SYNC SERVER           ")
     print("=============================================")
     print("Connect your phone to:")
-    
-    import socket
-    print("Available IP Addresses (Try these on your phones):")
-    try:
-        hostname = socket.gethostname()
-        ips = socket.gethostbyname_ex(hostname)[2]
+
+    ips = get_available_ips()
+    if ips:
         for ip in ips:
-             # Skip localhost for mobile usage
-             if not ip.startswith("127."):
-                 print(f"  http://{ip}:5000")
-    except Exception as e:
-        print(f"  Could not detect IPs automatically ({e}). See 'ipconfig' output above.")
-        
-    print("\nNOTE: With multiple USB devices, each phone might need to use a DIFFERENT IP from the list above.")
-    print("Check which IP works for which phone.")
-        
-    t = threading.Thread(target=get_screen_color_dxcam)
-    t.daemon = True
+            print(f"  http://{ip}:5000")
+    else:
+        print("  http://localhost:5000")
+
+    print("\nNOTE: With multiple network interfaces or USB Tethering,")
+    print("ensure your phone is connected to the corresponding IP from above.")
+
+    # Start capture thread with best available engine
+    if sys.platform == 'win32' and dxcam is not None:
+        capture_fn = get_screen_color_dxcam
+    elif shutil.which("grim") is not None:
+        capture_fn = get_screen_color_grim
+    elif mss is not None:
+        capture_fn = get_screen_color_mss
+    else:
+        print("Error: No screen capture backend available (need dxcam, grim, or mss).")
+        sys.exit(1)
+
+    t = threading.Thread(target=capture_fn, daemon=True)
     t.start()
-    
+
     app.run(host='0.0.0.0', port=5000, debug=False, threaded=True)

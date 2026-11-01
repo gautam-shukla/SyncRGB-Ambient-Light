@@ -1,4 +1,4 @@
 flask
-mss
 numpy
-dxcam
+mss
+dxcam; sys_platform == 'win32'
