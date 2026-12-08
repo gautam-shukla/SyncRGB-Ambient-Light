@@ -332,6 +332,28 @@ def choose_monitor(requested: Optional[int]) -> int:
         print(f"Please enter one of: {', '.join(str(i) for i in sorted(valid_indices))}")
 
 
+def choose_mode(requested: Optional[str]) -> str:
+    """Use requested mode or prompt interactively on startup (default: vibrant)."""
+    if requested is not None:
+        return requested
+    if not sys.stdin.isatty():
+        return "vibrant"
+
+    print("Mode:")
+    print("  [1] Vibrant (Material You)")
+    print("  [2] Average (Full screen)")
+    while True:
+        try:
+            choice = input("Select [1]: ").strip().lower()
+        except EOFError:
+            return "vibrant"
+        if choice in ("", "1", "v", "vibrant"):
+            return "vibrant"
+        if choice in ("2", "a", "avg", "average"):
+            return "average"
+        print("Please enter 1 or 2.")
+
+
 def open_capture_stream(
     backend: str, monitor_idx: int, fps: int
 ) -> Tuple[str, Iterator[Tuple[Optional[np.ndarray], bool]]]:
@@ -409,6 +431,7 @@ def run_sync(args: argparse.Namespace) -> int:
         print("Backlight is OFF (press Fn+Up to turn on)")
 
     monitor_idx = choose_monitor(args.monitor)
+    color_mode = choose_mode(args.mode)
 
     try:
         backend_name, stream = open_capture_stream(args.backend, monitor_idx, args.fps)
@@ -446,7 +469,7 @@ def run_sync(args: argparse.Namespace) -> int:
                 time.sleep(0.1)
                 continue
 
-            if args.mode == "average":
+            if color_mode == "average":
                 avg_r, avg_g, avg_b = average_frame_rgb(
                     frame,
                     is_bgr=is_bgr,
@@ -568,8 +591,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--mode",
         choices=("vibrant", "average"),
-        default="vibrant",
-        help="Color extraction mode: 'vibrant' (Material You style, ignores black/white) or 'average' (default: vibrant).",
+        default=None,
+        help="Color extraction mode: 'vibrant' or 'average'. If omitted, prompts on startup.",
     )
     parser.add_argument(
         "--saturation",
