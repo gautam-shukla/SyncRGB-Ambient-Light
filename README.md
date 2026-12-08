@@ -1,75 +1,71 @@
-# SyncRGB Ambient Light
+# SyncRGB Ambient Light (ASUS TUF Keyboard + Phone Sync)
 
-SyncRGB is a real-time screen color synchronization system that turns your phone into an ambient light source for your laptop or PC screen. It captures the average color of your screen and streams it to a connected device via a local web server.
+Real-time ambient screen lighting for **ASUS TUF** laptops—turns your built-in RGB keyboard (or any phone/tablet browser) into an ambient light that matches both the color and brightness of your screen in real time.
+
+## Supported Laptops
+- **ASUS TUF Gaming / Dash series** (F15, F17, A15, A17, etc.)
+  - **Windows 10 / 11**: Direct control via ASUS System Control Interface (`\\.\ATKACPI`, `0x00100056` / `0x0010005A`). No Armoury Crate, G-Helper, or Admin rights required.
+  - **Linux**: Via `asus-nb-wmi` (`/sys/class/leds/asus::kbd_backlight/kbd_rgb_mode`).
+- *Note: ASUS ROG laptops that use USB Aura HID instead of ATKACPI and non-ASUS laptops are not supported in this release.*
 
 ## Features
+- **Color + Intensity Aware**: Dark scenes stay dim or fade off; bright scenes and explosions pop at full brightness.
+- **Safe for Your Laptop**: Uses volatile EC RAM updates (`0xB3`) instead of writing to BIOS flash (`0xB4`), so high-FPS video sync will not wear out NVRAM.
+- **Smooth & Fast**: DXCam desktop duplication on Windows (with automatic MSS fallback) and Grim/MSS on Linux.
+- **Multi-Monitor Friendly**: Automatically uses your display if you have one screen, or prompts you to pick which monitor to sync if you have multiple.
+- **Hardware Brightness Compatible**: Use `Fn + Up / Down` anytime to scale the overall keyboard brightness on top of the live sync.
 
-- **Real-time Screen Capture**: High-performance capture using DXCam (Windows) and Grim (Linux Wayland/Hyprland) at up to 60 FPS.
-- **Low Latency**: Optimized SSE stream to ensure lighting syncs in real-time with movies or games.
-- **Wireless Display**: Connect any device with a web browser (phone, tablet) to use as an ambient light.
-- **Smart Color Averaging**: Calculates dominant colors with brightness and saturation boosting for vivid lighting effects.
-- **Cross-Platform**: Full support for both Windows and Linux (Wayland / X11).
-
-## Prerequisites
-
-- **Python 3.x**
-- **Windows** (DXCam support) OR **Linux** (Wayland with `grim`, or X11)
-- Devices connected to the same Wi-Fi/LAN network (or via USB tethering).
-
-## Installation
-
-### Linux
-```bash
-git clone https://github.com/shantoshdurai/SyncRGB-Ambient-Light.git
-cd SyncRGB-Ambient-Light
-./setup.sh
-```
-
-### Windows
-1. Clone this repository or download the files.
-2. Install the required dependencies:
+## Quick Start (Windows)
+1. **Clone & install dependencies**:
    ```cmd
+   git clone https://github.com/shantoshdurai/SyncRGB-Ambient-Light.git
+   cd SyncRGB-Ambient-Light
    pip install -r requirements.txt
    ```
-
-## Usage
-
-### Linux
-1. **Start the Server**:
-   ```bash
-   ./start_server.sh
+2. **Test your keyboard hardware**:
+   ```cmd
+   python tuf_keyboard.py --test
    ```
-   *(Or run directly: `.venv/bin/python server_fast.py`)*
+   *(Your keyboard should cycle Red → Green → Blue → White.)*
+3. **Install the global `rgb` command** *(optional, recommended)*:
+   Run `install_rgb.bat` (or double-click it). Then open any Command Prompt / PowerShell anywhere and simply type:
+   ```cmd
+   rgb
+   ```
+   Or run directly from the repo folder / double-click `start_keyboard_sync.bat`:
+   ```cmd
+   python keyboard_sync.py --fps 40 --smoothing 0.15 --threshold 1
+   ```
 
-2. **Connect Your Phone**:
-   - The server terminal will display your reachable IP addresses (e.g., `http://10.79.162.155:5000`).
-   - Open this URL in Chrome/Safari on your phone.
-   - Tap **"Start Sync (Full Screen)"**.
-   - Place the phone behind your monitor or laptop screen.
+## Useful Options
+- `--fps 40`: Target capture & update rate.
+- `--smoothing 0.15`: Transition smoothness (`0.05` = slow fade, `1.0` = instant).
+- `--saturation 1.6`: Color vibrancy boost.
+- `--gain 1.45` / `--gamma 1.05`: Adjust overall brightness curve.
+- `--threshold 1`: Minimum RGB delta before sending an update.
+- `--monitor 0`: Skip the monitor prompt (`0` = primary, `1` = secondary).
+- `--exit-color "#00c8ff"`: Set a static color when you press `Ctrl+C`.
+- `--normalize`: Force every non-black scene to 100% brightness (legacy mode).
+- `--bios-apply`: Use `0xB4` (save to BIOS) instead of `0xB3` (only if your firmware ignores `0xB3`).
 
-### Windows
-1. **Start the Server**:
-   Double-click `start_server.bat` (or run `python server_fast.py`).
-2. **Connect Your Phone**:
-   - Open the displayed IP URL on your mobile browser.
-   - Tap full screen and enjoy.
+### Permanently Change Your Boot Static Color
+```cmd
+python tuf_keyboard.py --color "#00c8ff" --save
+```
+*(Use `#000000` to keep the keyboard off at boot until you run `rgb`.)*
 
-## Troubleshooting
+---
 
-- **Firewall Issues**:
-  - **Linux**: If your phone cannot connect, run `./fix_firewall.sh` to allow port 5000 (`sudo ufw allow 5000/tcp`).
-  - **Windows**: Run `fix_firewall.bat` as Administrator.
-- **Screen Capture Backend**:
-  - `server_fast.py`: DXCam on Windows, Grim on Linux Wayland (recommended, 60 FPS).
-  - `server.py`: Standard 15 FPS mode (MSS / Grim fallback).
+## Phone / Browser Ambient Light Mode
+SyncRGB also includes the original local web server (`server_fast.py` / `server.py`) for streaming screen colors to a phone or tablet browser:
+- **Windows**: `start_server.bat` (or `python server_fast.py`)
+- **Linux**: `./setup.sh` then `./start_server.sh`
+- **Firewall helpers**: `fix_firewall.bat` (Windows Admin) / `./fix_firewall.sh` (Linux)
 
 ## Project Structure
-
-- `server_fast.py`: Optimized 60 FPS server (DXCam on Windows / Grim on Wayland).
-- `server.py`: Standard 15 FPS server.
-- `setup.sh`: Automated Linux venv and dependency installer.
-- `start_server.sh`: Linux launcher script.
-- `fix_firewall.sh`: Linux firewall helper (UFW / firewalld / iptables).
-- `start_server.bat`: Windows launcher script.
-- `fix_firewall.bat`: Windows Defender Firewall helper.
-- `templates/index.html`: Web interface for the client device.
+- `tuf_keyboard.py`: ASUS TUF keyboard RGB controller (`\\.\ATKACPI` on Windows, `asus-nb-wmi` on Linux).
+- `keyboard_sync.py`: Real-time screen-to-keyboard ambient sync.
+- `install_rgb.bat`: Installs the global `rgb` command on Windows.
+- `start_keyboard_sync.bat`: One-click Windows launcher.
+- `server_fast.py` / `server.py`: Local SSE server for phone/tablet ambient light mode.
+- `templates/index.html`: Web client UI.
