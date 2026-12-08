@@ -340,7 +340,7 @@ def choose_mode(requested: Optional[str]) -> str:
         return "vibrant"
 
     print("Mode:")
-    print("  [1] Vibrant (Material You)")
+    print("  [1] Vibrant (Accent color)")
     print("  [2] Average (Full screen)")
     while True:
         try:

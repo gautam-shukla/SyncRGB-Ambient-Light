@@ -9,7 +9,7 @@ Real-time ambient screen lighting for **ASUS TUF** laptops—turns your built-in
 - *Note: ASUS ROG laptops that use USB Aura HID instead of ATKACPI and non-ASUS laptops are not supported in this release.*
 
 ## Features
-- **Material You Vibrant Mode (Default)**: Picks the dominant vibrant color on screen (ignoring black/white/grey washout), with `--mode average` available as an option.
+- **Vibrant Accent Mode (Default)**: Picks the dominant colorful accent on screen (ignoring black/white/grey washout), with `--mode average` available as an option.
 - **Color + Intensity Aware**: Dark scenes stay dim or fade off; bright scenes and explosions pop at full brightness.
 - **Safe for Your Laptop**: Uses volatile EC RAM updates (`0xB3`) instead of writing to BIOS flash (`0xB4`), so high-FPS video sync will not wear out NVRAM.
 - **Smooth & Fast**: DXCam desktop duplication on Windows (with automatic MSS fallback) and Grim/MSS on Linux.
@@ -39,7 +39,7 @@ Real-time ambient screen lighting for **ASUS TUF** laptops—turns your built-in
    ```
 
 ## Useful Options
-- `--mode vibrant` / `--mode average`: Vibrant Material You accent (default) vs. plain screen average.
+- `--mode vibrant` / `--mode average`: Vibrant accent color vs. full-screen average (prompts on startup if omitted).
 - `--fps 40`: Target capture & update rate.
 - `--smoothing 0.15`: Transition smoothness (`0.05` = slow fade, `1.0` = instant).
 - `--saturation 1.6`: Color vibrancy boost.
