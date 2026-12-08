@@ -77,6 +77,69 @@ def boost_color(
     )
 
 
+def extract_vibrant_rgb(
+    frame: np.ndarray,
+    *,
+    is_bgr: bool,
+    crop_ratio: float = 0.15,
+    step: int = 40,
+) -> Tuple[float, float, float]:
+    """Extract the dominant vibrant hue (Material You style), ignoring black/white."""
+    height, width = frame.shape[:2]
+    crop_y = int(height * crop_ratio)
+    crop_x = int(width * 0.05)
+    y0, y1 = (crop_y, height - crop_y) if crop_y * 2 < height else (0, height)
+    x0, x1 = (crop_x, width - crop_x) if crop_x * 2 < width else (0, width)
+
+    region = frame[y0:y1:step, x0:x1:step, :3]
+    px = region.reshape(-1, 3).astype(np.float32)
+    if is_bgr:
+        px = px[:, ::-1]
+
+    r, g, b = px[:, 0], px[:, 1], px[:, 2]
+    mx = np.maximum(np.maximum(r, g), b)
+    mn = np.minimum(np.minimum(r, g), b)
+    chroma = mx - mn
+    scene_v = float(np.mean(mx))
+
+    # Ignore near-black, near-white, and neutral grey pixels
+    mask = (chroma >= 12.0) & (mx >= 16.0)
+    if np.count_nonzero(mask) < max(3, len(px) // 60):
+        return float(np.mean(r)), float(np.mean(g)), float(np.mean(b))
+
+    cr, cg, cb = r[mask], g[mask], b[mask]
+    cc, cmx = chroma[mask], mx[mask]
+
+    hue = np.zeros_like(cc)
+    m_r = cmx == cr
+    m_g = (~m_r) & (cmx == cg)
+    m_b = (~m_r) & (~m_g)
+    hue[m_r] = ((cg[m_r] - cb[m_r]) / cc[m_r]) % 6.0
+    hue[m_g] = ((cb[m_g] - cr[m_g]) / cc[m_g]) + 2.0
+    hue[m_b] = ((cr[m_b] - cg[m_b]) / cc[m_b]) + 4.0
+
+    bins = 18  # 20-degree hue buckets
+    bin_idx = np.clip((hue * (bins / 6.0)).astype(np.int32), 0, bins - 1)
+    weights = cc * (0.4 + 0.6 * (cmx / 255.0))
+
+    hist = np.bincount(bin_idx, weights=weights, minlength=bins)
+    win = int(np.argmax(hist))
+
+    diff = np.abs(bin_idx - win)
+    near = (diff <= 1) | (diff >= bins - 1)
+    w_near = weights[near]
+    w_sum = float(np.sum(w_near))
+    vr = float(np.sum(cr[near] * w_near) / w_sum)
+    vg = float(np.sum(cg[near] * w_near) / w_sum)
+    vb = float(np.sum(cb[near] * w_near) / w_sum)
+
+    # Blend scene intensity with vibrant pixel brightness so dark scenes stay moody
+    vib_v = max(vr, vg, vb, 1.0)
+    target_v = 0.65 * scene_v + 0.35 * vib_v
+    scale = target_v / vib_v
+    return vr * scale, vg * scale, vb * scale
+
+
 def average_frame_rgb(
     frame: np.ndarray,
     *,
@@ -383,12 +446,20 @@ def run_sync(args: argparse.Namespace) -> int:
                 time.sleep(0.1)
                 continue
 
-            avg_r, avg_g, avg_b = average_frame_rgb(
-                frame,
-                is_bgr=is_bgr,
-                crop_ratio=args.crop,
-                step=args.step,
-            )
+            if args.mode == "average":
+                avg_r, avg_g, avg_b = average_frame_rgb(
+                    frame,
+                    is_bgr=is_bgr,
+                    crop_ratio=args.crop,
+                    step=args.step,
+                )
+            else:
+                avg_r, avg_g, avg_b = extract_vibrant_rgb(
+                    frame,
+                    is_bgr=is_bgr,
+                    crop_ratio=args.crop,
+                    step=args.step,
+                )
             target_r, target_g, target_b = boost_color(
                 avg_r,
                 avg_g,
@@ -493,6 +564,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=0.28,
         help="Color smoothing factor 0.05..1.0 (lower=smoother, 1.0=instant, default: 0.28).",
+    )
+    parser.add_argument(
+        "--mode",
+        choices=("vibrant", "average"),
+        default="vibrant",
+        help="Color extraction mode: 'vibrant' (Material You style, ignores black/white) or 'average' (default: vibrant).",
     )
     parser.add_argument(
         "--saturation",
