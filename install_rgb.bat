@@ -42,7 +42,9 @@ if errorlevel 1 (
     exit /b 1
 )
 
-for /f "delims=" %%I in ('"%PY_EXE%" -c "import sysconfig; print(sysconfig.get_path('scripts'))"') do set "SCRIPTS_DIR=%%I"
+"%PY_EXE%" -c "import sysconfig; print(sysconfig.get_path('scripts'))" > "%TEMP%\syncrgb_scripts.txt"
+set /p SCRIPTS_DIR=<"%TEMP%\syncrgb_scripts.txt"
+del "%TEMP%\syncrgb_scripts.txt" >nul 2>&1
 if not exist "%SCRIPTS_DIR%" mkdir "%SCRIPTS_DIR%"
 set "CMD_PATH=%SCRIPTS_DIR%\rgb.cmd"
 
