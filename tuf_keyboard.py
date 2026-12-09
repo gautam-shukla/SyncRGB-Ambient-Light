@@ -260,8 +260,14 @@ class TufKeyboardController:
         assert self._linux_rgb_path is not None
         cmd_flag = 1 if do_save else 0
         speed_idx = 0 if speed == SPEED_SLOW else (1 if speed == SPEED_MEDIUM else 2)
-        with open(self._linux_rgb_path, "w", encoding="ascii") as f:
-            f.write(f"{cmd_flag} {mode} {r} {g} {b} {speed_idx}\n")
+        try:
+            with open(self._linux_rgb_path, "w", encoding="ascii") as f:
+                f.write(f"{cmd_flag} {mode} {r} {g} {b} {speed_idx}\n")
+        except PermissionError as exc:
+            raise TufKeyboardError(
+                f"Permission denied writing to {self._linux_rgb_path}. "
+                "Run ./install_rgb.sh to grant keyboard LED permissions, or run with sudo."
+            ) from exc
         return True
 
     def close(self) -> None:
