@@ -3,12 +3,10 @@
 Syncs your **ASUS TUF** laptop's RGB keyboard to your screen in real time.
 
 ## Windows
-1. Open **`windows/`** and double-click **`install_rgb.bat`** (auto-installs Python if missing + all packages).
-2. Open **Command Prompt** anywhere and type:
-   ```cmd
-   rgb
-   ```
-   *(Or double-click **`windows/start_keyboard_sync.bat`**.)*
+1. **Settings → Personalization → Dynamic Lighting → OFF**
+2. **Armoury Crate → Lighting → Static** *(turn off Aura Sync)*
+3. Open **`windows/`** → double-click **`install_rgb.bat`**
+4. Open **Command Prompt** anywhere and type **`rgb`** *(or double-click **`windows/start_keyboard_sync.bat`**)*
 
 ## Linux
 ```bash

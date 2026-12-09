@@ -11,7 +11,10 @@ Pick what you want to sync:
 
 ## Quick Start (ASUS TUF Keyboard)
 
-- **Windows:** Download ZIP → extract → open `asus-keyboard-sync/windows/` → double-click **`install_rgb.bat`** → type **`rgb`** in Command Prompt.
+- **Windows:**
+  1. Turn **OFF** **Settings → Personalization → Dynamic Lighting** and set **Armoury Crate → Static** *(Aura Sync OFF)*.
+  2. Download ZIP → extract → open `asus-keyboard-sync/windows/` → double-click **`install_rgb.bat`**.
+  3. Open **Command Prompt** anywhere and type **`rgb`**.
 - **Linux:**
   ```bash
   git clone https://github.com/shantoshdurai/SyncRGB-Ambient-Light.git

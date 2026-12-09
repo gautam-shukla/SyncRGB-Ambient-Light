@@ -61,6 +61,11 @@ echo.
 echo Setup complete!
 echo Open a NEW Command Prompt anywhere and type: rgb
 echo (Or double-click start_keyboard_sync.bat)
+echo.
+echo IMPORTANT if keys don't change color:
+echo   1. Settings ^> Personalization ^> Dynamic Lighting ^> OFF
+echo   2. Armoury Crate ^> Keyboard Lighting ^> Static (Aura Sync OFF)
+echo   3. Press Fn + Up to turn brightness up
 pause
 exit /b 0
 
