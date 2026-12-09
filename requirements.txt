@@ -2,3 +2,4 @@ flask
 numpy
 mss
 dxcam; sys_platform == 'win32'
+opencv-python-headless; sys_platform == 'win32'

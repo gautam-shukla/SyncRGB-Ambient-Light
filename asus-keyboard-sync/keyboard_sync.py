@@ -196,7 +196,16 @@ def frames_dxcam(monitor_idx: int, fps: int) -> Iterator[Tuple[Optional[np.ndarr
     """Yield (frame, is_bgr=True) tuples using Windows DXCam Desktop Duplication."""
     if dxcam is None:
         raise RuntimeError("dxcam is not installed.")
-    camera = dxcam.create(output_idx=monitor_idx, output_color="BGR")
+    import importlib.util
+
+    kwargs = {"output_idx": monitor_idx, "output_color": "BGR"}
+    if importlib.util.find_spec("cv2") is None:
+        kwargs["processor_backend"] = "numpy"
+    try:
+        camera = dxcam.create(**kwargs)
+    except TypeError:
+        kwargs.pop("processor_backend", None)
+        camera = dxcam.create(**kwargs)
     if camera is None:
         raise RuntimeError(f"DXCam could not open monitor index {monitor_idx}.")
 
