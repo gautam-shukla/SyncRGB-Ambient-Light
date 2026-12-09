@@ -33,9 +33,11 @@ if not defined PY_EXE (
     exit /b 1
 )
 
+set "REQ_FILE=%REPO_DIR%\requirements.txt"
+if not exist "%REQ_FILE%" set "REQ_FILE=%REPO_DIR%\..\requirements.txt"
 echo Using Python: %PY_EXE%
 echo Installing required packages...
-"%PY_EXE%" -m pip install -r "%REPO_DIR%\requirements.txt"
+"%PY_EXE%" -m pip install -r "%REQ_FILE%"
 if errorlevel 1 (
     echo Failed to install dependencies.
     pause

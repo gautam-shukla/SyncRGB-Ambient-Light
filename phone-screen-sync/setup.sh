@@ -20,12 +20,17 @@ else
     echo "[1/3] Virtual environment already exists."
 fi
 
+REQ_FILE="$DIR/requirements.txt"
+if [ ! -f "$REQ_FILE" ]; then
+    REQ_FILE="$DIR/../requirements.txt"
+fi
+
 echo "[2/3] Installing dependencies..."
 if command -v uv &>/dev/null; then
-    VIRTUAL_ENV="$VENV_DIR" uv pip install -r "$DIR/requirements.txt"
+    VIRTUAL_ENV="$VENV_DIR" uv pip install -r "$REQ_FILE"
 else
     "$VENV_DIR/bin/pip" install --upgrade pip
-    "$VENV_DIR/bin/pip" install -r "$DIR/requirements.txt"
+    "$VENV_DIR/bin/pip" install -r "$REQ_FILE"
 fi
 
 echo "[3/3] Checking environment..."

@@ -2,7 +2,29 @@
 set -e
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-"$DIR/setup.sh"
+VENV_DIR="$DIR/.venv"
+REQ_FILE="$DIR/requirements.txt"
+if [ ! -f "$REQ_FILE" ]; then
+    REQ_FILE="$DIR/../requirements.txt"
+fi
+
+if ! command -v python3 &>/dev/null; then
+    echo "Error: Python 3 is not installed." >&2
+    exit 1
+fi
+
+if [ ! -d "$VENV_DIR" ]; then
+    echo "[1/2] Creating virtual environment in $VENV_DIR..."
+    python3 -m venv "$VENV_DIR"
+fi
+
+echo "[2/2] Installing dependencies..."
+if command -v uv &>/dev/null; then
+    VIRTUAL_ENV="$VENV_DIR" uv pip install -r "$REQ_FILE"
+else
+    "$VENV_DIR/bin/pip" install --upgrade pip
+    "$VENV_DIR/bin/pip" install -r "$REQ_FILE"
+fi
 
 BIN_DIR="$HOME/.local/bin"
 mkdir -p "$BIN_DIR"
@@ -10,11 +32,10 @@ CMD_PATH="$BIN_DIR/rgb"
 
 cat > "$CMD_PATH" <<EOF
 #!/usr/bin/env bash
-exec "$DIR/.venv/bin/python" "$DIR/keyboard_sync.py" --fps 40 --smoothing 0.15 --threshold 1 "\$@"
+exec "$VENV_DIR/bin/python" "$DIR/keyboard_sync.py" --fps 40 --smoothing 0.15 --threshold 1 "\$@"
 EOF
 chmod +x "$CMD_PATH"
 
-# Allow writing to ASUS TUF keyboard LED sysfs without sudo (if present)
 RGB_SYSFS="/sys/class/leds/asus::kbd_backlight/kbd_rgb_mode"
 if [ -e "$RGB_SYSFS" ] && [ ! -w "$RGB_SYSFS" ]; then
     echo ""
