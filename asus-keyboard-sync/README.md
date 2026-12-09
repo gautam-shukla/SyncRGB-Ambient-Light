@@ -17,3 +17,4 @@ rgb
 
 - Pick monitor (if 2+) and mode (**1 = Vibrant**, **2 = Average**).
 - **`Fn + Up / Down`** adjusts brightness · **`Ctrl + C`** stops.
+- To uninstall & remove the folder: double-click **`windows/uninstall_rgb.bat`**.
