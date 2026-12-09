@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableDelayedExpansion
-set "REPO_DIR=%~dp0"
-if "%REPO_DIR:~-1%"=="\" set "REPO_DIR=%REPO_DIR:~0,-1%"
+set "APP_DIR="
+for %%I in ("%~dp0..") do set "APP_DIR=%%~fI"
 
 call :find_python
 if not defined PY_EXE (
@@ -33,8 +33,8 @@ if not defined PY_EXE (
     exit /b 1
 )
 
-set "REQ_FILE=%REPO_DIR%\requirements.txt"
-if not exist "%REQ_FILE%" set "REQ_FILE=%REPO_DIR%\..\requirements.txt"
+set "REQ_FILE=%APP_DIR%\requirements.txt"
+if not exist "%REQ_FILE%" set "REQ_FILE=%APP_DIR%\..\requirements.txt"
 echo Using Python: %PY_EXE%
 echo Installing required packages...
 "%PY_EXE%" -m pip install -r "%REQ_FILE%"
@@ -52,7 +52,7 @@ set "CMD_PATH=%SCRIPTS_DIR%\rgb.cmd"
 
 (
     echo @echo off
-    echo "%PY_EXE%" "%REPO_DIR%\keyboard_sync.py" --fps 40 --smoothing 0.15 --threshold 1 %%*
+    echo "%PY_EXE%" "%APP_DIR%\keyboard_sync.py" --fps 40 --smoothing 0.15 --threshold 1 %%*
 ) > "%CMD_PATH%"
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$d = '%SCRIPTS_DIR%'; $p = [Environment]::GetEnvironmentVariable('Path', 'User'); if (-not $p) { $p = '' }; $parts = $p -split ';' | Where-Object { $_ -ne '' }; if ($parts -notcontains $d) { [Environment]::SetEnvironmentVariable('Path', (($parts + $d) -join ';'), 'User') }"

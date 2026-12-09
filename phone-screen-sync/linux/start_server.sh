@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -e
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VENV_PYTHON="$DIR/.venv/bin/python"
 
 if [ ! -x "$VENV_PYTHON" ]; then
     echo "Virtual environment not found. Running setup first..."
-    "$DIR/setup.sh"
+    "$DIR/linux/setup.sh"
 fi
 
 # Default to firewall-safe port 8766 on Linux if not specified

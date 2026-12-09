@@ -9,7 +9,8 @@ echo http://YOUR_IP_ADDRESS:5000
 echo.
 echo.
 echo.
+for %%I in ("%~dp0..") do set "APP_DIR=%%~fI"
 echo Starting FAST Server (DXCam Enabled)...
-python server_fast.py
+python "%APP_DIR%\server_fast.py"
 pause
 pause

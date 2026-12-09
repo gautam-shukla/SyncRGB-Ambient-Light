@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VENV_DIR="$DIR/.venv"
 
 echo "============================================="
@@ -49,10 +49,10 @@ if command -v ufw &>/dev/null; then
     if systemctl is-active --quiet ufw; then
         echo ""
         echo "[Note] UFW firewall is active. If your phone cannot connect to port 5000,"
-        echo "       run ./fix_firewall.sh to allow incoming connections on port 5000."
+        echo "       run ./linux/fix_firewall.sh to allow incoming connections on port 5000."
     fi
 fi
 
 echo ""
 echo "=== Setup Complete! ==="
-echo "Run './start_server.sh' to start SyncRGB."
+echo "Run './linux/start_server.sh' to start SyncRGB."

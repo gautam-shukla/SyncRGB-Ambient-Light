@@ -1,7 +1,6 @@
 @echo off
 setlocal
-set "REPO_DIR=%~dp0"
-if "%REPO_DIR:~-1%"=="\" set "REPO_DIR=%REPO_DIR:~0,-1%"
+for %%I in ("%~dp0..") do set "APP_DIR=%%~fI"
 
 for /f "delims=" %%I in ('python -c "import sys; print(sys.executable)" 2^>nul') do set "PY_EXE=%%I"
 if not defined PY_EXE (
@@ -16,5 +15,5 @@ if not defined PY_EXE (
     exit /b 1
 )
 
-"%PY_EXE%" "%REPO_DIR%\keyboard_sync.py" --fps 40 --smoothing 0.15 --threshold 1 %*
+"%PY_EXE%" "%APP_DIR%\keyboard_sync.py" --fps 40 --smoothing 0.15 --threshold 1 %*
 pause
