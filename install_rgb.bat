@@ -53,6 +53,8 @@ set "CMD_PATH=%SCRIPTS_DIR%\rgb.cmd"
     echo "%PY_EXE%" "%REPO_DIR%\keyboard_sync.py" --fps 40 --smoothing 0.15 --threshold 1 %%*
 ) > "%CMD_PATH%"
 
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$d = '%SCRIPTS_DIR%'; $p = [Environment]::GetEnvironmentVariable('Path', 'User'); if (-not $p) { $p = '' }; $parts = $p -split ';' | Where-Object { $_ -ne '' }; if ($parts -notcontains $d) { [Environment]::SetEnvironmentVariable('Path', (($parts + $d) -join ';'), 'User') }"
+
 echo.
 echo Setup complete!
 echo Open a NEW Command Prompt anywhere and type: rgb

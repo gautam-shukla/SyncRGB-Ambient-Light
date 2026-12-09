@@ -376,8 +376,8 @@ def open_capture_stream(
                 yield from rest
 
             return "DXCam", _with_first(first, gen)
-        except Exception as exc:
-            print(f"[!] DXCam unavailable ({exc}); falling back to MSS.")
+        except Exception:
+            pass
 
     if sys.platform.startswith("linux") and os.environ.get("WAYLAND_DISPLAY") and shutil.which("grim"):
         return "Grim", frames_grim()
