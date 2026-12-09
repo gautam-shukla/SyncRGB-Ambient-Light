@@ -1,23 +1,39 @@
 @echo off
-setlocal
+setlocal EnableDelayedExpansion
 set "REPO_DIR=%~dp0"
 if "%REPO_DIR:~-1%"=="\" set "REPO_DIR=%REPO_DIR:~0,-1%"
 
-for /f "delims=" %%I in ('python -c "import sys, sysconfig; print(sys.executable); print(sysconfig.get_path('scripts'))" 2^>nul') do (
-    if not defined PY_EXE (
-        set "PY_EXE=%%I"
-    ) else (
-        set "SCRIPTS_DIR=%%I"
+call :find_python
+if not defined PY_EXE (
+    echo Python not found. Installing Python automatically...
+    where winget >nul 2>&1
+    if not errorlevel 1 (
+        winget install -e --id Python.Python.3.12 --scope user --silent --accept-package-agreements --accept-source-agreements
     )
+    call :find_python
 )
 
 if not defined PY_EXE (
-    echo Error: Python was not found.
-    echo Install Python from https://www.python.org/downloads/ and check "Add Python to PATH".
+    echo Downloading official Python 3.12 installer...
+    set "PY_INST=%TEMP%\python-3.12.8-amd64.exe"
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.12.8/python-3.12.8-amd64.exe' -OutFile '%PY_INST%'"
+    if exist "%PY_INST%" (
+        echo Installing Python 3.12...
+        "%PY_INST%" /quiet InstallAllUsers=0 PrependPath=1 Include_test=0
+        del "%PY_INST%" >nul 2>&1
+    )
+    call :find_python
+)
+
+if not defined PY_EXE (
+    echo.
+    echo Error: Could not install Python automatically.
+    echo Please install Python from https://www.python.org/downloads/ and check "Add Python to PATH".
     pause
     exit /b 1
 )
 
+echo Using Python: %PY_EXE%
 echo Installing required packages...
 "%PY_EXE%" -m pip install -r "%REPO_DIR%\requirements.txt"
 if errorlevel 1 (
@@ -26,6 +42,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
+for /f "delims=" %%I in ('"%PY_EXE%" -c "import sysconfig; print(sysconfig.get_path('scripts'))"') do set "SCRIPTS_DIR=%%I"
 if not exist "%SCRIPTS_DIR%" mkdir "%SCRIPTS_DIR%"
 set "CMD_PATH=%SCRIPTS_DIR%\rgb.cmd"
 
@@ -36,6 +53,21 @@ set "CMD_PATH=%SCRIPTS_DIR%\rgb.cmd"
 
 echo.
 echo Setup complete!
-echo Open Command Prompt anywhere and type: rgb
+echo Open a NEW Command Prompt anywhere and type: rgb
 echo (Or double-click start_keyboard_sync.bat)
 pause
+exit /b 0
+
+:find_python
+set "PY_EXE="
+for /f "delims=" %%I in ('python -c "import sys; print(sys.executable)" 2^>nul') do set "PY_EXE=%%I"
+if defined PY_EXE exit /b 0
+for /f "delims=" %%I in ('py -3 -c "import sys; print(sys.executable)" 2^>nul') do set "PY_EXE=%%I"
+if defined PY_EXE exit /b 0
+for /d %%D in ("%LocalAppData%\Programs\Python\Python3*") do (
+    if exist "%%D\python.exe" (
+        set "PY_EXE=%%D\python.exe"
+        exit /b 0
+    )
+)
+exit /b 0

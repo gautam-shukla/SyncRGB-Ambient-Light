@@ -2,14 +2,12 @@
 
 Syncs your **ASUS TUF** laptop's built-in RGB keyboard to match the colors and brightness on your screen in real time.
 
-## Setup (Windows — 3 Steps)
+## Setup (Windows — 2 Steps)
 
-1. **Install Python** (if you don't have it):
-   Download from [python.org](https://www.python.org/downloads/) — **check "Add Python to PATH"** during install.
-2. **Download this project**:
+1. **Download**:
    Click the green **Code** button above → **Download ZIP** → extract the folder anywhere.
-3. **Install**:
-   Double-click **`install_rgb.bat`** and wait for it to finish.
+2. **Install**:
+   Double-click **`install_rgb.bat`** (auto-installs Python if you don't have it, plus all packages).
 
 ## Setup (Linux — 3 Steps)
 
