@@ -3,6 +3,14 @@ setlocal EnableDelayedExpansion
 set "APP_DIR="
 for %%I in ("%~dp0..") do set "APP_DIR=%%~fI"
 
+if not exist "%APP_DIR%\keyboard_sync.py" (
+    echo Error: keyboard_sync.py was not found.
+    echo If you downloaded a ZIP file, right-click it and click "Extract All" first!
+    echo Then open the extracted folder and run install_rgb.bat again.
+    pause
+    exit /b 1
+)
+
 call :find_python
 if not defined PY_EXE (
     echo Python not found. Installing Python automatically...
@@ -37,14 +45,18 @@ set "REQ_FILE=%APP_DIR%\requirements.txt"
 if not exist "%REQ_FILE%" set "REQ_FILE=%APP_DIR%\..\requirements.txt"
 echo Using Python: %PY_EXE%
 echo Installing required packages...
-"%PY_EXE%" -m pip install -r "%REQ_FILE%"
+if exist "%REQ_FILE%" (
+    "%PY_EXE%" -m pip install -r "%REQ_FILE%"
+) else (
+    "%PY_EXE%" -m pip install numpy mss dxcam opencv-python-headless
+)
 if errorlevel 1 (
     echo Failed to install dependencies.
     pause
     exit /b 1
 )
 
-"%PY_EXE%" -c "import sysconfig; print(sysconfig.get_path('scripts'))" > "%TEMP%\syncrgb_scripts.txt"
+"%PY_EXE%" -c "import os, sysconfig; p = sysconfig.get_path('scripts'); print(p if os.path.isdir(p) and os.access(p, os.W_OK) else sysconfig.get_path('scripts', 'nt_user'))" > "%TEMP%\syncrgb_scripts.txt"
 set /p SCRIPTS_DIR=<"%TEMP%\syncrgb_scripts.txt"
 del "%TEMP%\syncrgb_scripts.txt" >nul 2>&1
 if not exist "%SCRIPTS_DIR%" mkdir "%SCRIPTS_DIR%"
