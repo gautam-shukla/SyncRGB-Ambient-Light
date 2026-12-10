@@ -363,6 +363,22 @@ def choose_mode(requested: Optional[str]) -> str:
         print("Please enter 1 or 2.")
 
 
+def _probe_dxcam(monitor_idx: int) -> bool:
+    """Verify DXCam in a child process so native GPU/Python 3.13 crashes fall back to MSS."""
+    code = (
+        "import importlib.util, dxcam; "
+        f"kw={{'output_idx':{int(monitor_idx)},'output_color':'BGR'}}; "
+        "importlib.util.find_spec('cv2') is None and kw.setdefault('processor_backend','numpy'); "
+        "c=dxcam.create(**kw); assert c is not None; "
+        "c.start(target_fps=30, video_mode=True); c.get_latest_frame(); c.stop()"
+    )
+    try:
+        res = subprocess.run([sys.executable, "-c", code], capture_output=True, timeout=5)
+        return res.returncode == 0
+    except Exception:
+        return False
+
+
 def open_capture_stream(
     backend: str, monitor_idx: int, fps: int
 ) -> Tuple[str, Iterator[Tuple[Optional[np.ndarray], bool]]]:
@@ -375,7 +391,7 @@ def open_capture_stream(
         return "Grim", frames_grim()
 
     # Auto selection
-    if sys.platform == "win32" and dxcam is not None:
+    if sys.platform == "win32" and dxcam is not None and _probe_dxcam(monitor_idx):
         try:
             gen = frames_dxcam(monitor_idx, fps)
             first = next(gen)
