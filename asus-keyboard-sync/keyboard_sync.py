@@ -38,8 +38,8 @@ def boost_color(
     *,
     saturation: float = 1.6,
     dark_threshold: float = 12.0,
-    brightness_gain: float = 1.45,
-    gamma: float = 1.05,
+    brightness_gain: float = 2.2,
+    gamma: float = 0.85,
     normalize: bool = False,
 ) -> Tuple[int, int, int]:
     """Boost color vibrancy while preserving screen intensity (unless normalize=True)."""
@@ -134,8 +134,9 @@ def extract_vibrant_rgb(
     vb = float(np.sum(cb[near] * w_near) / w_sum)
 
     # Blend scene intensity with vibrant pixel brightness so dark scenes stay moody
+    # while bright colors still hit full peak LED brightness
     vib_v = max(vr, vg, vb, 1.0)
-    target_v = 0.65 * scene_v + 0.35 * vib_v
+    target_v = 0.25 * scene_v + 0.75 * vib_v
     scale = target_v / vib_v
     return vr * scale, vg * scale, vb * scale
 
@@ -628,14 +629,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--gain",
         type=float,
-        default=1.45,
-        help="Brightness multiplier for intensity-aware mode (default: 1.45).",
+        default=2.2,
+        help="Brightness multiplier for intensity-aware mode (default: 2.2).",
     )
     parser.add_argument(
         "--gamma",
         type=float,
-        default=1.05,
-        help="Intensity gamma curve; >1 keeps dark scenes dimmer (default: 1.05).",
+        default=0.85,
+        help="Intensity gamma curve; <1 boosts mid/peak brightness (default: 0.85).",
     )
     parser.add_argument(
         "--normalize",
